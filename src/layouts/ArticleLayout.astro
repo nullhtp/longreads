@@ -6,6 +6,7 @@ import BaseLayout from './BaseLayout.astro';
 import TOC from '../components/TOC.astro';
 import TagList from '../components/TagList.astro';
 import ReadingProgress from '../components/ReadingProgress.astro';
+import VariantSwitcher from '../components/VariantSwitcher.astro';
 import { formatDate, isoDate } from '../utils';
 import '../styles/prose.css';
 
@@ -13,9 +14,10 @@ interface Props {
   article: CollectionEntry<'articles'>;
   headings: MarkdownHeading[];
   minutesRead?: number;
+  variants?: CollectionEntry<'articles'>[];
 }
 
-const { article, headings, minutesRead } = Astro.props;
+const { article, headings, minutesRead, variants = [] } = Astro.props;
 const { data } = article;
 
 // OG-картинка из обложки: оптимизируем и берём финальный (base-aware) src.
@@ -57,6 +59,8 @@ if (data.cover) {
       </p>
       <TagList tags={data.tags} />
     </header>
+
+    <VariantSwitcher variants={variants} currentId={article.id} />
 
     <div class="article__grid">
       <aside class="article__aside">

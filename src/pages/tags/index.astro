@@ -1,10 +1,14 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { tagHref } from '../../utils';
+import { primaryVariants, tagHref } from '../../utils';
 
-const articles = await getCollection('articles', ({ data }) =>
-  import.meta.env.PROD ? !data.draft : true,
+// Считаем теги по главным версиям тем — чтобы счётчики совпадали со списками
+// (тема учитывается один раз, а не по каждой версии).
+const articles = primaryVariants(
+  await getCollection('articles', ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  ),
 );
 
 const counts = new Map<string, number>();

@@ -1,0 +1,89 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { articleHref } from '../utils';
+
+// Переключатель версий темы на странице статьи. Это обычные ссылки между
+// статическими страницами — без JS и без клиентского роутера.
+interface Props {
+  variants: CollectionEntry<'articles'>[];
+  currentId: string;
+}
+
+const { variants, currentId } = Astro.props;
+
+// Подпись темы берём у первой версии, где она задана.
+const topicTitle = variants.find((v) => v.data.topicTitle)?.data.topicTitle;
+---
+
+{
+  variants.length > 1 && (
+    <nav class="variants" aria-label="Версии статьи">
+      {topicTitle && <span class="variants__topic">{topicTitle}</span>}
+      <ul class="variants__list">
+        {variants.map((v) => {
+          const label = v.data.variantLabel ?? v.data.title;
+          return (
+            <li>
+              {v.id === currentId ? (
+                <span class="variants__item is-current" aria-current="page">
+                  {label}
+                </span>
+              ) : (
+                <a class="variants__item" href={articleHref(v.id)}>
+                  {label}
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .variants {
+    max-width: var(--measure);
+    margin-inline: auto;
+    margin-bottom: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-family: var(--font-sans);
+  }
+  .variants__topic {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .variants__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .variants__item {
+    display: inline-block;
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 0.5em 0.9em;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--bg-elev);
+    color: var(--muted);
+    text-decoration: none;
+  }
+  a.variants__item:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .variants__item.is-current {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+</style>

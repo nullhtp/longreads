@@ -3,13 +3,21 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import Search from '../components/Search.astro';
+import { groupByTopic, primaryVariants } from '../utils';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 
-const articles = (
-  await getCollection('articles', ({ data }) =>
-    import.meta.env.PROD ? !data.draft : true,
-  )
-).sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+const all = await getCollection('articles', ({ data }) =>
+  import.meta.env.PROD ? !data.draft : true,
+);
+const topics = groupByTopic(all);
+// Тема — одна карточка (её главная версия); статьи без темы — как есть.
+const articles = primaryVariants(all).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime(),
+);
+
+// Сколько версий у темы статьи (для подсказки на карточке).
+const variantCount = (a: (typeof articles)[number]) =>
+  a.data.topic ? (topics.get(a.data.topic)?.length ?? 1) : 1;
 
 const allTags = [...new Set(articles.flatMap((a) => a.data.tags))].sort((a, b) =>
   a.localeCompare(b, 'ru'),
@@ -46,7 +54,7 @@ const allTags = [...new Set(articles.flatMap((a) => a.data.tags))].sort((a, b) =
       ) : (
         <ul class="card-grid" id="card-grid">
           {articles.map((article) => (
-            <ArticleCard article={article} />
+            <ArticleCard article={article} variantCount={variantCount(article)} />
           ))}
         </ul>
       )

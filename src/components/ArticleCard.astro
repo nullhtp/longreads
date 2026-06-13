@@ -1,13 +1,15 @@
 ---
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
-import { articleHref, formatDate, isoDate } from '../utils';
+import { articleHref, formatDate, isoDate, pluralRu } from '../utils';
 
 interface Props {
   article: CollectionEntry<'articles'>;
+  // Сколько версий у темы статьи; >1 → показываем подсказку «N версий».
+  variantCount?: number;
 }
 
-const { article } = Astro.props;
+const { article, variantCount = 1 } = Astro.props;
 const { data } = article;
 ---
 
@@ -31,8 +33,22 @@ const { data } = article;
       <p class="card__dek">{data.description}</p>
       <div class="card__meta">
         <time datetime={isoDate(data.pubDate)}>{formatDate(data.pubDate)}</time>
+        {
+          variantCount > 1 && (
+            <span class="card__variants">
+              {variantCount} {pluralRu(variantCount, ['версия', 'версии', 'версий'])}
+            </span>
+          )
+        }
         {data.tags.length > 0 && <span>{data.tags.join(' · ')}</span>}
       </div>
     </div>
   </a>
 </li>
+
+<style>
+  /* Подсказка о числе версий темы — лёгкий акцент в строке мета. */
+  .card__variants {
+    color: var(--accent);
+  }
+</style>
