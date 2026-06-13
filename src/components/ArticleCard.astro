@@ -1,0 +1,38 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { articleHref, formatDate, isoDate } from '../utils';
+
+interface Props {
+  article: CollectionEntry<'articles'>;
+}
+
+const { article } = Astro.props;
+const { data } = article;
+---
+
+<li class="card-item" data-tags={data.tags.join('|')}>
+  <a class="card" href={articleHref(article.id)}>
+    {
+      data.cover && (
+        <Image
+          class="card__cover"
+          src={data.cover}
+          alt={data.coverAlt ?? ''}
+          width={800}
+          widths={[400, 600, 800]}
+          sizes="(max-width: 40rem) 100vw, 20rem"
+          loading="lazy"
+        />
+      )
+    }
+    <div class="card__body">
+      <h2 class="card__title">{data.title}</h2>
+      <p class="card__dek">{data.description}</p>
+      <div class="card__meta">
+        <time datetime={isoDate(data.pubDate)}>{formatDate(data.pubDate)}</time>
+        {data.tags.length > 0 && <span>{data.tags.join(' · ')}</span>}
+      </div>
+    </div>
+  </a>
+</li>

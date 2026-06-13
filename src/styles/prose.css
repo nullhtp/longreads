@@ -1,0 +1,196 @@
+/* ============================================================
+   Типографика тела статьи. Применяется к контейнеру .prose,
+   куда MDX рендерит контент. Заточено под длинное чтение.
+   ============================================================ */
+
+.prose {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+.prose > * + * {
+  margin-block-start: 1.4em;
+}
+
+.prose p {
+  margin: 0;
+  hyphens: auto;
+}
+
+/* Заголовки внутри статьи */
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin-block: 2em 0.6em;
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+}
+.prose h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--rule);
+}
+.prose h3 {
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+}
+.prose h4 {
+  font-size: 1.15rem;
+}
+
+/* Якорная ссылка у заголовка (показывается при ховере) */
+.prose :is(h2, h3, h4) .heading-anchor {
+  opacity: 0;
+  margin-left: 0.4rem;
+  font-weight: 400;
+  text-decoration: none;
+  color: var(--muted);
+}
+.prose :is(h2, h3, h4):hover .heading-anchor {
+  opacity: 1;
+}
+
+/* Списки */
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+/* Цитаты */
+.prose blockquote {
+  margin: 0;
+  padding: 0.4em 0 0.4em 1.2em;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Код */
+.prose :not(pre) > code {
+  background: var(--code-bg);
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  font-size: 0.88em;
+}
+.prose pre {
+  background: var(--code-bg);
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  border: 1px solid var(--rule);
+}
+.prose pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Горизонтальная линия как разделитель сцен */
+.prose hr {
+  border: none;
+  text-align: center;
+  margin-block: 2.5em;
+}
+.prose hr::before {
+  content: '* * *';
+  letter-spacing: 0.6em;
+  color: var(--muted);
+}
+
+/* Таблицы */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 0.5em 0.7em;
+  border-bottom: 1px solid var(--rule);
+}
+.prose th {
+  font-weight: 650;
+}
+
+/* ------------------------------------------------------------
+   Иллюстрации и подписи
+   ------------------------------------------------------------ */
+.prose figure {
+  margin: 2em 0;
+}
+.prose figure img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+}
+.prose figcaption {
+  margin-top: 0.6em;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Полноширинные иллюстрации/демо (шире колонки текста) */
+.prose .bleed {
+  max-width: min(60rem, 100%);
+  margin-inline: auto;
+}
+
+/* ------------------------------------------------------------
+   Интерактивные вставки (виджеты)
+   ------------------------------------------------------------ */
+.prose .interactive {
+  margin: 2em auto;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.prose .interactive canvas,
+.prose .interactive svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.prose .interactive .controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  margin-top: 0.9rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+.prose .interactive label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+.prose .interactive output {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+/* Заметка на полях / врезка (distill-style) */
+.prose .aside {
+  margin: 2em 0;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev));
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+}
+.prose .aside > :first-child {
+  margin-top: 0;
+}
+.prose .aside > :last-child {
+  margin-bottom: 0;
+}

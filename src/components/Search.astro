@@ -1,0 +1,14 @@
+---
+// Обёртка над поиском Pagefind. PagefindConfig внутри сам подставляет
+// bundle-path с учётом base ("/longreads/pagefind/").
+// ВАЖНО: индекс создаётся на `astro build` — в `astro dev` поиск пуст,
+// проверять в `astro build && astro preview`.
+import PagefindSearch from 'astro-pagefind/components/Search.astro';
+---
+
+<div class="search">
+  <PagefindSearch
+    className="pagefind-searchbox"
+    searchboxOptions={{ placeholder: 'Поиск по статьям…' }}
+  />
+</div>

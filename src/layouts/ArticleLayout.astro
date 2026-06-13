@@ -1,0 +1,129 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import TOC from '../components/TOC.astro';
+import TagList from '../components/TagList.astro';
+import ReadingProgress from '../components/ReadingProgress.astro';
+import { formatDate, isoDate } from '../utils';
+import '../styles/prose.css';
+
+interface Props {
+  article: CollectionEntry<'articles'>;
+  headings: MarkdownHeading[];
+  minutesRead?: number;
+}
+
+const { article, headings, minutesRead } = Astro.props;
+const { data } = article;
+
+// OG-картинка из обложки: оптимизируем и берём финальный (base-aware) src.
+let ogImage: string | undefined;
+if (data.cover) {
+  const img = await getImage({ src: data.cover, width: 1200 });
+  ogImage = img.src;
+}
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  image={ogImage}
+  article={true}
+>
+  <ReadingProgress />
+  <article class="wrap article">
+    {
+      data.cover && (
+        <figure class="article__hero bleed">
+          <Image
+            src={data.cover}
+            alt={data.coverAlt ?? ''}
+            width={1600}
+            widths={[640, 960, 1280, 1600]}
+            sizes="(max-width: 60rem) 100vw, 60rem"
+          />
+        </figure>
+      )
+    }
+
+    <header class="article__head">
+      <h1>{data.title}</h1>
+      <p class="article__dek">{data.description}</p>
+      <p class="article__byline">
+        <time datetime={isoDate(data.pubDate)}>{formatDate(data.pubDate)}</time>
+        {minutesRead ? ` · ${minutesRead} мин чтения` : ''}
+      </p>
+      <TagList tags={data.tags} />
+    </header>
+
+    <div class="article__grid">
+      <aside class="article__aside">
+        <TOC headings={headings} />
+      </aside>
+      <div class="prose" data-pagefind-body>
+        <slot />
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article {
+    padding-block: 2rem 4rem;
+  }
+  .article__hero {
+    margin: 0 auto 2rem;
+  }
+  .article__hero :global(img) {
+    width: 100%;
+    border-radius: var(--radius);
+  }
+  .article__head {
+    max-width: var(--measure);
+    margin-inline: auto;
+    margin-bottom: 2.5rem;
+  }
+  .article__head h1 {
+    font-size: clamp(2rem, 1.5rem + 3vw, 3.25rem);
+    margin: 0 0 0.5rem;
+  }
+  .article__dek {
+    font-size: 1.2rem;
+    color: var(--muted);
+    margin: 0 0 1rem;
+  }
+  .article__byline {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin: 0 0 1rem;
+  }
+
+  /* Узкие экраны: оглавление блоком над текстом. */
+  .article__aside {
+    margin-bottom: 2rem;
+  }
+
+  /* Широкие экраны: оглавление в липком левом сайдбаре, текст по центру. */
+  @media (min-width: 64rem) {
+    .article__grid {
+      display: grid;
+      grid-template-columns: 1fr min(var(--measure), 100%) 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    .article__aside {
+      grid-column: 1;
+      position: sticky;
+      top: calc(var(--header-h) + 1.5rem);
+      justify-self: end;
+      max-width: 16rem;
+      margin-bottom: 0;
+    }
+    .article__grid > .prose {
+      grid-column: 2;
+    }
+  }
+</style>

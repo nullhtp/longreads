@@ -1,0 +1,58 @@
+---
+// Переиспользуемый ползунок с живым значением. Можно использовать как
+// самостоятельный контрол; при изменении шлёт CustomEvent('widget:slider',
+// { detail: { name, value } }) на document — чтобы связывать с другими виджетами.
+interface Props {
+  label: string;
+  min?: number;
+  max?: number;
+  value?: number;
+  step?: number;
+  unit?: string;
+  name?: string;
+}
+
+const { label, min = 0, max = 100, value = 50, step = 1, unit = '', name } =
+  Astro.props;
+const slug = (name ?? label).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const id = `slider-${slug}`;
+---
+
+<div class="interactive slider-widget">
+  <label for={id}>
+    <span>{label}: <output class="slider__out" for={id} /></span>
+    <input
+      type="range"
+      id={id}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      data-name={name ?? slug}
+      data-unit={unit}
+    />
+  </label>
+</div>
+
+<script>
+  document
+    .querySelectorAll<HTMLInputElement>('.slider-widget input[type="range"]')
+    .forEach((input) => {
+      const out = input
+        .closest('label')
+        ?.querySelector<HTMLOutputElement>('output');
+      const unit = input.dataset.unit ?? '';
+      const render = () => {
+        if (out) out.textContent = `${input.value}${unit}`;
+      };
+      render();
+      input.addEventListener('input', () => {
+        render();
+        document.dispatchEvent(
+          new CustomEvent('widget:slider', {
+            detail: { name: input.dataset.name, value: Number(input.value) },
+          }),
+        );
+      });
+    });
+</script>

@@ -1,0 +1,78 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import Search from '../components/Search.astro';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+
+const articles = (
+  await getCollection('articles', ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  )
+).sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+
+const allTags = [...new Set(articles.flatMap((a) => a.data.tags))].sort((a, b) =>
+  a.localeCompare(b, 'ru'),
+);
+---
+
+<BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
+  <div class="wrap">
+    <section class="home-hero">
+      <h1>{SITE_TITLE}</h1>
+      <p>{SITE_DESCRIPTION}</p>
+    </section>
+
+    <Search />
+
+    {
+      allTags.length > 0 && (
+        <div class="controls" id="tag-filter">
+          <button class="tag" data-tag="" aria-pressed="true">
+            Все
+          </button>
+          {allTags.map((t) => (
+            <button class="tag" data-tag={t} aria-pressed="false">
+              {t}
+            </button>
+          ))}
+        </div>
+      )
+    }
+
+    {
+      articles.length === 0 ? (
+        <p>Пока нет ни одной статьи.</p>
+      ) : (
+        <ul class="card-grid" id="card-grid">
+          {articles.map((article) => (
+            <ArticleCard article={article} />
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<script>
+  // Клиентский фильтр карточек по тегу.
+  const filter = document.getElementById('tag-filter');
+  const cards = Array.from(
+    document.querySelectorAll<HTMLElement>('#card-grid .card-item'),
+  );
+  if (filter) {
+    filter.addEventListener('click', (ev) => {
+      const target = ev.target as HTMLElement;
+      const btn = target.closest<HTMLButtonElement>('button[data-tag]');
+      if (!btn) return;
+      const tag = btn.dataset.tag ?? '';
+      filter
+        .querySelectorAll('button[data-tag]')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      cards.forEach((card) => {
+        const tags = (card.dataset.tags ?? '').split('|').filter(Boolean);
+        card.hidden = tag !== '' && !tags.includes(tag);
+      });
+    });
+  }
+</script>

@@ -1,0 +1,58 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+// Берём только h2/h3 — они и образуют оглавление.
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const show = toc.length > 1;
+---
+
+{
+  show && (
+    <nav class="toc" aria-label="Содержание">
+      <p class="toc__title">Содержание</p>
+      <ol>
+        {toc.map((h) => (
+          <li class={`toc-depth-${h.depth}`}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+<script>
+  // Scroll-spy: подсвечиваем пункт оглавления для видимого заголовка.
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc a'));
+  if (links.length) {
+    const byId = new Map(
+      links.map((a) => [(a.getAttribute('href') || '').slice(1), a]),
+    );
+    const headings = Array.from(
+      document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]'),
+    );
+    let current: HTMLAnchorElement | null = null;
+    const setActive = (a: HTMLAnchorElement | null) => {
+      if (a === current) return;
+      current?.classList.remove('is-active');
+      current = a;
+      current?.classList.add('is-active');
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActive(byId.get(entry.target.id) ?? null);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -75% 0px', threshold: 0 },
+    );
+    headings.forEach((h) => observer.observe(h));
+  }
+</script>

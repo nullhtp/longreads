@@ -1,0 +1,90 @@
+---
+// Лёгкая столбчатая диаграмма (SVG, тема-зависимая). Без JS:
+//   <Chart data={[{label:'A',value:3},{label:'B',value:7}]} caption="…" unit=" с" />
+interface Item {
+  label: string;
+  value: number;
+}
+interface Props {
+  data: Item[];
+  caption?: string;
+  unit?: string;
+  height?: number;
+}
+
+const { data, caption, unit = '', height = 200 } = Astro.props;
+const max = Math.max(...data.map((d) => d.value), 1);
+const barW = 100 / data.length;
+const pad = 18; // место снизу под нулевую линию в SVG-координатах
+---
+
+<figure class="interactive chart">
+  <svg
+    class="chart__svg"
+    viewBox={`0 0 100 ${height}`}
+    preserveAspectRatio="none"
+    role="img"
+    aria-label={caption ?? 'Диаграмма'}
+    style={`height:${height}px`}
+  >
+    {
+      data.map((d, i) => {
+        const h = (d.value / max) * (height - pad);
+        return (
+          <rect
+            class="chart__bar"
+            x={i * barW + barW * 0.15}
+            y={height - pad - h}
+            width={barW * 0.7}
+            height={h}
+            rx="1"
+          />
+        );
+      })
+    }
+  </svg>
+  <div
+    class="chart__labels"
+    style={`grid-template-columns: repeat(${data.length}, 1fr)`}
+  >
+    {
+      data.map((d) => (
+        <span class="chart__label">
+          {d.label}
+          <b>
+            {d.value}
+            {unit}
+          </b>
+        </span>
+      ))
+    }
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .chart__svg {
+    width: 100%;
+    display: block;
+  }
+  .chart__bar {
+    fill: var(--accent);
+  }
+  .chart__labels {
+    display: grid;
+    margin-top: 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .chart__label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .chart__label b {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

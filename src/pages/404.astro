@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../utils';
+---
+
+<BaseLayout title="404 — страница не найдена" description="Такой страницы нет.">
+  <div class="wrap not-found">
+    <h1>404</h1>
+    <p>Такой страницы нет — возможно, ссылка устарела.</p>
+    <p><a href={withBase('/')}>← На главную</a></p>
+  </div>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding-block: 5rem;
+    text-align: center;
+  }
+  .not-found h1 {
+    font-size: 4rem;
+    margin: 0;
+  }
+</style>

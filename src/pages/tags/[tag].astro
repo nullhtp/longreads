@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles', ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  );
+  const tags = [...new Set(articles.flatMap((a) => a.data.tags))];
+  return tags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      articles: articles
+        .filter((a) => a.data.tags.includes(tag))
+        .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()),
+    },
+  }));
+}
+
+const { tag, articles } = Astro.props;
+---
+
+<BaseLayout title={`Тег: ${tag}`} description={`Статьи с тегом «${tag}».`}>
+  <div class="wrap page-pad">
+    <h1>Тег: {tag}</h1>
+    <ul class="card-grid">
+      {articles.map((article) => <ArticleCard article={article} />)}
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-pad {
+    padding-block: 2rem 4rem;
+  }
+</style>

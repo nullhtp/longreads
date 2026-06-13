@@ -1,0 +1,225 @@
+---
+// Интерактивный маятник: canvas-анимация реальной физики
+// (период T = 2π·√(L/g)). Ползунки длины и гравитации, перетаскивание груза,
+// тема-зависимые цвета, пауза анимации вне экрана.
+//   <CanvasDemo length={1.5} gravity={9.8} />
+interface Props {
+  length?: number;
+  gravity?: number;
+}
+const { length = 1.5, gravity = 9.8 } = Astro.props;
+---
+
+<figure
+  class="interactive pendulum"
+  data-widget="pendulum"
+  data-length={length}
+  data-gravity={gravity}
+>
+  <canvas class="pendulum__canvas"></canvas>
+  <div class="controls">
+    <label>
+      <span>Длина: <output class="out-length" /></span>
+      <input class="ctl-length" type="range" min="0.5" max="3" step="0.1" value={length} />
+    </label>
+    <label>
+      <span>Гравитация: <output class="out-gravity" /></span>
+      <input class="ctl-gravity" type="range" min="1" max="20" step="0.5" value={gravity} />
+    </label>
+    <label>
+      <span>Период: <output class="out-period" /></span>
+    </label>
+    <button class="ctl-reset" type="button">↺ Качнуть заново</button>
+  </div>
+  <figcaption><slot>Потяните груз мышкой или меняйте параметры — период зависит только от длины и гравитации, но не от амплитуды.</slot></figcaption>
+</figure>
+
+<script>
+  function initPendulum(root: HTMLElement) {
+    const canvas = root.querySelector<HTMLCanvasElement>('.pendulum__canvas');
+    const ctx = canvas?.getContext('2d');
+    const lengthCtl = root.querySelector<HTMLInputElement>('.ctl-length');
+    const gravityCtl = root.querySelector<HTMLInputElement>('.ctl-gravity');
+    const outLength = root.querySelector<HTMLOutputElement>('.out-length');
+    const outGravity = root.querySelector<HTMLOutputElement>('.out-gravity');
+    const outPeriod = root.querySelector<HTMLOutputElement>('.out-period');
+    const resetBtn = root.querySelector<HTMLButtonElement>('.ctl-reset');
+    if (!canvas || !ctx || !lengthCtl || !gravityCtl) return;
+
+    let L = parseFloat(lengthCtl.value);
+    let g = parseFloat(gravityCtl.value);
+    let theta = 0.5; // начальный угол (рад)
+    let omega = 0; // угловая скорость
+    let dragging = false;
+
+    const H = 320;
+    let dpr = 1;
+    let W = 0;
+    let pivotX = 0;
+    const pivotY = 44;
+
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+
+    let palette = readPalette();
+    function readPalette() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (n: string, f: string) => s.getPropertyValue(n).trim() || f;
+      return {
+        accent: get('--accent', '#2f6f4f'),
+        fg: get('--fg', '#1c1b19'),
+        muted: get('--muted', '#888'),
+        rule: get('--rule', '#ddd'),
+      };
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.clientWidth || 600;
+      canvas.style.height = `${H}px`;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pivotX = W / 2;
+    }
+
+    const period = () => 2 * Math.PI * Math.sqrt(L / g);
+    const pxLen = () => Math.min(H - 90, 70 + L * 60);
+
+    function syncOutputs() {
+      if (outLength) outLength.textContent = `${L.toFixed(1)} м`;
+      if (outGravity) outGravity.textContent = `${g.toFixed(1)} м/с²`;
+      if (outPeriod) outPeriod.textContent = `${period().toFixed(2)} с`;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const len = pxLen();
+      const bobX = pivotX + len * Math.sin(theta);
+      const bobY = pivotY + len * Math.cos(theta);
+      // дуга траектории
+      ctx.strokeStyle = palette.rule;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, len, Math.PI / 2 - 1, Math.PI / 2 + 1);
+      ctx.stroke();
+      // стержень
+      ctx.strokeStyle = palette.muted;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(bobX, bobY);
+      ctx.stroke();
+      // подвес
+      ctx.fillStyle = palette.rule;
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 5, 0, Math.PI * 2);
+      ctx.fill();
+      // груз
+      ctx.fillStyle = palette.accent;
+      ctx.beginPath();
+      ctx.arc(bobX, bobY, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    let last = 0;
+    let raf = 0;
+    let running = false;
+
+    function frame(t: number) {
+      const dt = last ? Math.min((t - last) / 1000, 0.04) : 0;
+      last = t;
+      if (!dragging) {
+        const alpha = -(g / L) * Math.sin(theta) - 0.15 * omega; // лёгкое затухание
+        omega += alpha * dt;
+        theta += omega * dt;
+      }
+      draw();
+      if (running) raf = requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (running || reduceMotion) return;
+      running = true;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+    }
+
+    // Перетаскивание груза
+    function pointerAngle(ev: PointerEvent) {
+      const r = canvas.getBoundingClientRect();
+      const x = ev.clientX - r.left - pivotX;
+      const y = ev.clientY - r.top - pivotY;
+      return Math.atan2(x, Math.max(y, 1));
+    }
+    canvas.addEventListener('pointerdown', (ev) => {
+      dragging = true;
+      omega = 0;
+      theta = pointerAngle(ev);
+      canvas.setPointerCapture(ev.pointerId);
+      draw();
+    });
+    canvas.addEventListener('pointermove', (ev) => {
+      if (!dragging) return;
+      theta = pointerAngle(ev);
+      draw();
+    });
+    const endDrag = () => {
+      dragging = false;
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // Контролы
+    lengthCtl.addEventListener('input', () => {
+      L = parseFloat(lengthCtl.value);
+      syncOutputs();
+      draw();
+    });
+    gravityCtl.addEventListener('input', () => {
+      g = parseFloat(gravityCtl.value);
+      syncOutputs();
+      draw();
+    });
+    resetBtn?.addEventListener('click', () => {
+      theta = 0.5;
+      omega = 0;
+      start();
+    });
+
+    // Тема поменялась → перечитать цвета и перерисовать
+    new MutationObserver(() => {
+      palette = readPalette();
+      draw();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    // Пауза анимации, когда виджет вне экрана
+    new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) start();
+        else stop();
+      }
+    }).observe(root);
+
+    window.addEventListener('resize', () => {
+      resize();
+      draw();
+    });
+
+    resize();
+    syncOutputs();
+    draw();
+  }
+
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="pendulum"]')
+    .forEach(initPendulum);
+</script>
