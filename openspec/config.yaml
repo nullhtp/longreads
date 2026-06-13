@@ -1,0 +1,66 @@
+schema: spec-driven
+
+# Контекст проекта — показывается ИИ при создании артефактов
+# (proposal / specs / design / tasks). Описывает стек, структуру и соглашения,
+# чтобы предложения и спеки сразу попадали в стиль проекта.
+context: |
+  Проект: «Лонгриды» — сайт длинных статей с интерактивными разборами
+  (в духе ciechanow.ski и distill.pub). Полностью статический сайт,
+  публикуется на GitHub Pages: https://nullhtp.github.io/longreads/
+  (base-путь — /longreads).
+
+  Стек:
+  - Astro 6 — генерация статического сайта (SSG; в проде нет SSR/сервера).
+  - MDX (@astrojs/mdx) — формат статей: Markdown + импорт интерактивных виджетов.
+  - TypeScript. Интерактив — vanilla TS в <script> внутри Astro-компонентов,
+    БЕЗ фронтенд-фреймворка (нет React/Vue/Svelte) и без client-side роутера.
+  - Pagefind (astro-pagefind) — полнотекстовый поиск; индекс строится на build.
+  - Sharp + astro:assets — оптимизация изображений.
+  - Node >= 22.12.0; пакетный менеджер — npm.
+
+  Структура:
+  - src/content/articles/<slug>/index.mdx — одна папка на статью, ассеты рядом
+    (cover.png, картинки). Имя папки = slug = id записи = адрес статьи.
+  - src/content.config.ts — zod-схема коллекции articles (title, description,
+    pubDate, updatedDate?, tags[], cover?, coverAlt?, draft).
+  - src/components/widgets/ — библиотека интерактивных виджетов (Aside, CanvasDemo,
+    Chart, Figure, Slider) + index.ts (баррель реэкспортов).
+  - src/components/ — Header, ThemeToggle, TOC, ReadingProgress, Search,
+    ArticleCard, TagList, BaseHead.
+  - src/layouts/ — BaseLayout, ArticleLayout.
+  - src/pages/ — index, articles/[...id], tags/[tag], tags/index, 404.
+  - src/plugins/remark-reading-time.mjs — кладёт minutesRead во frontmatter.
+  - src/styles/ — global.css, prose.css. src/consts.ts, src/utils.ts.
+
+  Соглашения:
+  - Весь пользовательский текст, контент статей и комментарии в коде — на русском.
+  - Виджеты — обычные Astro-компоненты: <script> исполняется на клиенте сам,
+    директива гидрации не нужна. Анимацию на <canvas> ставить на паузу вне экрана
+    через IntersectionObserver. Цвета брать из CSS-переменных (--accent, --fg…),
+    чтобы виджет следовал теме. Новый виджет = файл в widgets/ + реэкспорт в index.ts.
+  - Тёмная тема с переключателем, без вспышки при загрузке.
+  - base-путь /longreads действует и в dev: открывать http://localhost:4321/longreads/.
+    Поиск Pagefind работает только в preview (после build), не в dev.
+  - draft: true прячет статью из прод-сборки (в dev видно).
+  - Деплой: push в main → GitHub Actions (.github/workflows/deploy.yml) собирает
+    и публикует на Pages.
+  - Коммиты — Conventional Commits (feat:, fix:, chore: …).
+
+  Команды:
+  - npm run dev — дев-сервер; npm run build — сборка в dist/ + индекс поиска;
+  - npm run preview — предпросмотр сборки (здесь работает поиск);
+  - npm run astro check — проверка типов и схемы контента.
+
+# Правила под конкретные артефакты — добавляются как ограничения при их генерации.
+rules:
+  proposal:
+    - Писать на русском. Это личный проект одного автора — держать proposal коротким и по делу.
+  specs:
+    - Весь пользовательский текст (UI и контент статей) — на русском.
+  design:
+    - Сохранять статичность сайта (SSG) — без SSR и серверного рантайма в проде.
+    - Не вводить фронтенд-фреймворк или client-side роутер без веской причины — интерактив пишем как vanilla TS в <script> Astro-компонента.
+    - Анимацию на <canvas> гейтить через IntersectionObserver; цвета брать из CSS-переменных темы.
+  tasks:
+    - Проверять изменения через `npm run astro check` и `npm run build` (build заодно строит индекс поиска и валидирует схему контента).
+    - Статьи держать как «папка-на-slug» с колокированными ассетами; новый виджет — реэкспортировать в src/components/widgets/index.ts.
